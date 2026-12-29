@@ -58,7 +58,9 @@ input{width:100%;min-width:0;padding:.75rem;border:2px solid transparent;border-
 input::placeholder{color:#6d5c80;opacity:1}
 input:focus{outline:3px solid var(--guld);outline-offset:0}
 .sange{padding:1.25rem;border:6px solid #000;background:var(--felt);display:flex;flex-direction:column;gap:1.1rem;text-align:left}
-.sange label{display:flex;flex-direction:column;gap:.35rem;color:var(--guld);font-size:1.2rem}
+.sang{display:grid;grid-template-columns:1fr 1fr;gap:.4rem .6rem}
+.sang span{grid-column:1/-1;color:var(--guld);font-size:1.2rem}
+@media (max-width:30rem){.sang{grid-template-columns:1fr}.sange{padding:1rem}}
 
 footer{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:#000}
 footer[hidden]{display:none}
@@ -178,17 +180,20 @@ const sider = {
     const spiller = s.svar.length;
     const fejl = el("p", { className: "fejl" });
     fejl.setAttribute("role", "alert");
-    const felter = KATEGORIER.map(() => el("input",
-      { type: "text", maxLength: 120, autocomplete: "off", spellcheck: false, placeholder: "Sang – kunstner" }));
+    const felter = KATEGORIER.flatMap(k => ["Sang", "Kunstner"].map(hvad => {
+      const f = el("input", { type: "text", maxLength: 60, autocomplete: "off", spellcheck: false, placeholder: hvad });
+      f.setAttribute("aria-label", `${k}: ${hvad.toLowerCase()}`);
+      return f;
+    }));
     const form = el("form", { noValidate: true, onsubmit(e) {
       e.preventDefault();
       const svar = felter.map(f => f.value.trim());
       const tom = svar.indexOf("");
-      if (tom >= 0) { fejl.textContent = "Udfyld alle tre sange."; return felter[tom].focus(); }
-      s.svar.push(svar);
+      if (tom >= 0) { fejl.textContent = "Skriv både sang og kunstner til alle tre."; return felter[tom].focus(); }
+      s.svar.push(KATEGORIER.map((_, i) => `${svar[2 * i]} – ${svar[2 * i + 1]}`));
       gaaTil(s.svar.length < s.antal ? "svar" : "klar");
     } },
-      el("div", { className: "sange" }, ...KATEGORIER.map((k, i) => el("label", {}, k, felter[i]))),
+      el("div", { className: "sange" }, ...KATEGORIER.map((k, i) => el("div", { className: "sang" }, el("span", { textContent: k }), felter[2 * i], felter[2 * i + 1]))),
       fejl,
       el("button", { className: "knap", textContent: "Færdig" }));
     return [
